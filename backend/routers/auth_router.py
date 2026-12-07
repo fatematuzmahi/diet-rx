@@ -2,6 +2,8 @@ import logging
 import os
 import secrets
 import smtplib
+
+from backend.core.mailer import brevo_enabled, send_via_brevo
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
@@ -94,6 +96,18 @@ def send_verification_email(recipient: str, code: str) -> None:
     """Send a verification code using the configured SMTP service."""
     smtp_host = os.getenv("SMTP_HOST")
     sender = os.getenv("SMTP_FROM_EMAIL")
+
+    # Deploy: on hosts that block SMTP ports, send over HTTPS (Brevo).
+    if sender and brevo_enabled():
+        send_via_brevo(
+            sender,
+            recipient,
+            "Verify your DietRx email address",
+            "Your DietRx verification code is "
+            f"{code}. It expires in "
+            f"{int(VERIFICATION_CODE_TTL.total_seconds() // 60)} minutes.",
+        )
+        return
 
     if not smtp_host or not sender:
         raise RuntimeError("Email delivery is not configured.")

@@ -180,7 +180,7 @@ body {
 /* SCRUM-69 (round 3): tidy sign-in links */
 .forgot-row {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 12px;
     margin: -8px 0 0;
 }
@@ -245,3 +245,6 @@ body {
 @media (max-width: 420px) {
     .other-logins-buttons { grid-template-columns: 1fr; }
 }
+
+/* The code step stays hidden until a reset code has been sent. */
+[hidden] { display: none !important; }

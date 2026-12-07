@@ -142,8 +142,9 @@ def test_saving_the_profile_refreshes_the_guidance():
 
 
 # 7. email verification ------------------------------------------------------------ #
-def test_login_page_links_to_email_verification():
-    assert 'href="verify-email.html"' in _read(PAGES / "login.html")
+def test_email_verification_is_reachable_from_forgot_password():
+    # moved off the login page's front (Upgrade 1); an unverified login still goes there
+    assert 'href="verify-email.html"' in _read(PAGES / "forgot-password.html")
 
 
 def test_unverified_login_goes_to_the_verify_page_with_the_email():

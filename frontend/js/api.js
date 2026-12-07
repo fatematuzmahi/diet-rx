@@ -1,4 +1,10 @@
-const API_BASE_URL = "http://127.0.0.1:8000";
+// Deploy: with VS Code Live Server (port 5500) or a file opened directly, the API
+// runs on 127.0.0.1:8000. On the deployed site the pages and the API share one
+// address, so the page's own origin is used.
+const API_BASE_URL =
+  window.location.protocol === "file:" || window.location.port === "5500"
+    ? "http://127.0.0.1:8000"
+    : window.location.origin;
 
 async function apiRequest(path, options = {}) {
   // SCRUM-44: attach the verifiable access token when present so RBAC-protected
