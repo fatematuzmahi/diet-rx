@@ -1,6 +1,8 @@
 import os
 import secrets
 import smtplib
+
+from backend.core.mailer import brevo_enabled, send_via_brevo
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
@@ -66,6 +68,18 @@ def _reset_code_is_valid(record: str | None, submitted_code: str) -> bool:
 def _send_reset_code_email(recipient: str, code: str) -> None:
     smtp_host = os.getenv("SMTP_HOST")
     sender = os.getenv("SMTP_FROM_EMAIL")
+
+    # Deploy: on hosts that block SMTP ports, send over HTTPS (Brevo).
+    if sender and brevo_enabled():
+        send_via_brevo(
+            sender,
+            recipient,
+            "Reset your DietRx password",
+            f"Your DietRx password reset code is {code}. "
+            f"It expires in {int(RESET_CODE_TTL.total_seconds() // 60)} minutes.",
+        )
+        return
+
     if not smtp_host or not sender:
         raise RuntimeError("Email delivery is not configured.")
 

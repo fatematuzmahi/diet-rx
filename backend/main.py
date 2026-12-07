@@ -1,4 +1,9 @@
+import os
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.core.security_headers import apply_security_headers
@@ -33,10 +38,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
+    # Deploy: extra origins (comma separated) can be added with ALLOWED_ORIGINS.
     allow_origins=[
         "http://127.0.0.1:5500",
         "http://localhost:5500",
-    ],
+    ] + [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
@@ -78,6 +84,20 @@ def root():
     return {
         "message": "DietRx FastAPI Backend is running"
     }
+
+
+# Deploy: the same server also serves the web pages, so the deployed site and
+# the API share one address (no CORS problem, and the reset cookie works).
+# Local development with VS Code Live Server (port 5500) still works as before.
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+if FRONTEND_DIR.is_dir():
+    app.mount("/frontend", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+
+
+@app.get("/app", include_in_schema=False)
+def open_app():
+    """Short link to the web app's login page."""
+    return RedirectResponse(url="/frontend/pages/login.html")
 
 
 @app.get("/health")
