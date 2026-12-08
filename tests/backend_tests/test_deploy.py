@@ -120,7 +120,46 @@ def test_send_via_brevo_raises_on_refusal(monkeypatch):
 
 
 @pytest.mark.parametrize("router", ["auth_router.py", "password_router.py"])
-def test_both_mail_senders_use_brevo_when_configured(router):
+def test_both_mail_senders_use_the_https_api_when_configured(router):
     source = _read(ROOT / "backend" / "routers" / router)
-    assert "from backend.core.mailer import brevo_enabled, send_via_brevo" in source
-    assert "if sender and brevo_enabled():" in source
+    assert "from backend.core.mailer import http_mail_enabled, send_via_http_api" in source
+    assert "if sender and http_mail_enabled():" in source
+
+
+def test_mailjet_needs_both_keys(monkeypatch):
+    monkeypatch.delenv("BREVO_API_KEY", raising=False)
+    monkeypatch.setenv("MAILJET_API_KEY", "k")
+    monkeypatch.delenv("MAILJET_SECRET_KEY", raising=False)
+    assert mailer.mailjet_enabled() is False and mailer.http_mail_enabled() is False
+    monkeypatch.setenv("MAILJET_SECRET_KEY", "s")
+    assert mailer.mailjet_enabled() is True and mailer.http_mail_enabled() is True
+
+
+def test_send_via_mailjet_posts_basic_auth_json(monkeypatch):
+    monkeypatch.setenv("MAILJET_API_KEY", "key1")
+    monkeypatch.setenv("MAILJET_SECRET_KEY", "secret1")
+    seen = {}
+
+    def opener(request, timeout):
+        seen["url"] = request.full_url
+        seen["auth"] = request.get_header("Authorization")
+        seen["body"] = json.loads(request.data.decode("utf-8"))
+        return _FakeResponse(200)
+
+    mailer.send_via_http_api("team@example.com", "user@example.com", "Hi", "Code 654321", opener=opener)
+    assert seen["url"] == "https://api.mailjet.com/v3.1/send"
+    assert seen["auth"] == "Basic a2V5MTpzZWNyZXQx"  # base64 of key1:secret1
+    message = seen["body"]["Messages"][0]
+    assert message["From"]["Email"] == "team@example.com"
+    assert message["To"] == [{"Email": "user@example.com"}]
+    assert message["TextPart"] == "Code 654321"
+
+
+def test_brevo_is_used_when_only_brevo_is_set(monkeypatch):
+    monkeypatch.delenv("MAILJET_API_KEY", raising=False)
+    monkeypatch.delenv("MAILJET_SECRET_KEY", raising=False)
+    monkeypatch.setenv("BREVO_API_KEY", "b")
+    seen = {}
+    mailer.send_via_http_api("a@example.com", "b@example.com", "s", "b",
+                             opener=lambda request, timeout: seen.setdefault("url", request.full_url) and _FakeResponse(201))
+    assert seen["url"] == "https://api.brevo.com/v3/smtp/email"

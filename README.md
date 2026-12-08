@@ -134,7 +134,7 @@ Run the backend tests from the project root:
 python -m pytest tests/backend_tests -v
 ```
 
-The last reported test result was **530 passed**. Run the command again to verify the current result.
+The last reported test result was **534 passed**. Run the command again to verify the current result.
 
 The tests use a fake database, so a live database connection is not required to run them.
 
@@ -163,6 +163,6 @@ On a host such as Render (Web Service, Python):
 | Start command | `uvicorn backend.main:app --host 0.0.0.0 --port $PORT` |
 | Environment | every key from `.env.example` with the real values, plus `PYTHON_VERSION=3.13.7` and `RESET_COOKIE_SECURE=true` |
 
-Free hosts usually block SMTP ports (25, 465, 587). Set `BREVO_API_KEY` (and a verified sender in `SMTP_FROM_EMAIL`) so verification and password-reset codes are sent through Brevo's HTTPS API instead. Without the key, SMTP is used as before.
+Free hosts usually block SMTP ports (25, 465, 587). Set `MAILJET_API_KEY` and `MAILJET_SECRET_KEY` (or `BREVO_API_KEY`), with a verified sender address in `SMTP_FROM_EMAIL`, so verification and password-reset codes are sent through an HTTPS e-mail API instead. Without these keys, SMTP is used as before.
 
 Notes: a free instance sleeps when idle, so the first request can take about a minute; uploaded prescription files are stored on the server's disk, which is not kept between deploys on free plans (the typed food rules are in the database and are not affected).
